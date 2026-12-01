@@ -1,0 +1,238 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  role      String // ADMIN, TEACHER, STUDENT, PARENT
+  firstName String
+  lastName  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  studentProfile StudentProfile?
+  parentProfile  ParentProfile?
+  teacherProfile TeacherProfile?
+  resetTokens    PasswordResetToken[]
+}
+
+model StudentProfile {
+  id      String @id @default(uuid())
+  userId  String @unique
+  user    User   @relation(fields: [userId], references: [id])
+  classId String
+  class   Class  @relation(fields: [classId], references: [id])
+
+  // A student can have multiple parents
+  parents ParentProfile[] @relation("StudentParents")
+
+  grades      Grade[]
+  attendances Attendance[]
+  discipline  DisciplineRecord[]
+}
+
+model ParentProfile {
+  id     String @id @default(uuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id])
+
+  students StudentProfile[] @relation("StudentParents")
+}
+
+model TeacherProfile {
+  id     String @id @default(uuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id])
+
+  assignments TeachingAssignment[]
+  discipline  DisciplineRecord[]
+}
+
+model Class {
+  id   String @id @default(uuid())
+  name String // e.g. "6e A", "Tle C"
+
+  levelId String
+  level   Level  @relation(fields: [levelId], references: [id])
+
+  trackId String? // Nullable for College
+  track   Track?  @relation(fields: [trackId], references: [id])
+
+  students    StudentProfile[]
+  assignments TeachingAssignment[]
+  archives    Archive[]
+  curriculums CurriculumProgression[]
+}
+
+model Subject {
+  id   String @id @default(uuid())
+  name String // e.g. "Mathématiques"
+
+  coefficients Coefficient[]
+  assignments  TeachingAssignment[]
+  archives     Archive[]
+  curriculums  CurriculumProgression[]
+  discipline   DisciplineRecord[]
+}
+
+model Grade {
+  id             String   @id @default(uuid())
+  value          Float // sur 20
+  type           String // e.g. "DEVOIR", "COMPOSITION"
+  evaluationName String // e.g. "Devoir 1", "Examen blanc"
+  date           DateTime @default(now())
+
+  studentId String
+  student   StudentProfile @relation(fields: [studentId], references: [id])
+
+  assignmentId String
+  assignment   TeachingAssignment @relation(fields: [assignmentId], references: [id])
+
+  termId String
+  term   AcademicTerm @relation(fields: [termId], references: [id])
+}
+
+model Attendance {
+  id            String   @id @default(uuid())
+  status              String // PRESENT, ABSENT, LATE, EXCUSED
+  date                DateTime @default(now())
+  justification       String?
+  justificationStatus String? // PENDING, APPROVED, REJECTED
+
+  studentId String
+  student   StudentProfile @relation(fields: [studentId], references: [id])
+
+  assignmentId String
+  assignment   TeachingAssignment @relation(fields: [assignmentId], references: [id])
+}
+
+model CurriculumProgression {
+  id          String @id @default(uuid())
+  chapterName String
+  status      String // TODO, IN_PROGRESS, DONE
+
+  classId String
+  class   Class  @relation(fields: [classId], references: [id])
+
+  subjectId String
+  subject   Subject @relation(fields: [subjectId], references: [id])
+}
+
+model Archive {
+  id      String @id @default(uuid())
+  title   String
+  year    String // e.g. "2025-2026"
+  fileUrl String
+
+  classId String
+  class   Class  @relation(fields: [classId], references: [id])
+
+  subjectId String
+  subject   Subject @relation(fields: [subjectId], references: [id])
+}
+
+model DisciplineRecord {
+  id          String   @id @default(uuid())
+  type        String   // POSITIVE, NEGATIVE
+  description String
+  date        DateTime @default(now())
+
+  studentId String
+  student   StudentProfile @relation(fields: [studentId], references: [id])
+
+  teacherId String
+  teacher   TeacherProfile @relation(fields: [teacherId], references: [id])
+
+  subjectId String?
+  subject   Subject? @relation(fields: [subjectId], references: [id])
+}
+
+model Level {
+  id    String @id @default(uuid())
+  name  String // e.g. "6e", "5e", "2de", "Tle"
+  cycle String // "COLLEGE", "LYCEE"
+
+  classes      Class[]
+  coefficients Coefficient[]
+}
+
+model Track {
+  id   String @id @default(uuid())
+  name String
+
+  classes      Class[]
+  coefficients Coefficient[]
+}
+
+model Coefficient {
+  id    String @id @default(uuid())
+  value Float
+
+  subjectId String
+  subject   Subject @relation(fields: [subjectId], references: [id])
+
+  levelId String
+  level   Level  @relation(fields: [levelId], references: [id])
+
+  trackId String?
+  track   Track?  @relation(fields: [trackId], references: [id])
+
+  @@unique([subjectId, levelId, trackId])
+}
+
+model TeachingAssignment {
+  id String @id @default(uuid())
+
+  teacherId String
+  teacher   TeacherProfile @relation(fields: [teacherId], references: [id])
+
+  subjectId String
+  subject   Subject @relation(fields: [subjectId], references: [id])
+
+  classId String
+  class   Class  @relation(fields: [classId], references: [id])
+
+  grades      Grade[]
+  attendances Attendance[]
+
+  @@unique([subjectId, classId])
+}
+
+model AcademicYear {
+  id       String         @id @default(uuid())
+  name     String // e.g. "2023-2024"
+  isActive Boolean        @default(false)
+  terms    AcademicTerm[]
+}
+
+model AcademicTerm {
+  id       String  @id @default(uuid())
+  name     String // e.g. "1er Trimestre"
+  isActive Boolean @default(false)
+
+  academicYearId String
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id])
+
+  grades Grade[]
+}
+
+model PasswordResetToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  expires   DateTime
+  createdAt DateTime @default(now())
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}

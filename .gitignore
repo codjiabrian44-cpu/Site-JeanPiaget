@@ -1,0 +1,30 @@
+# Dependencies & Build
+node_modules/
+.next/
+out/
+build/
+*.tsbuildinfo
+
+# Environment & Secrets
+.env
+.env*.local
+
+# Database (local SQLite)
+*.db
+*.db-journal
+
+# Vercel
+.vercel
+
+# Archives & Personal / Non-project files
+*.zip
+jean_piaget_app/CV_CODJIA_Brian.pdf
+jean_piaget_app/Fiche_Notes_CSharp.xlsx
+
+# OS / Logs
+.DS_Store
+*.log
+npm-debug.log*
+
+# Old SQLite migrations
+jean_piaget_app/prisma/migrations/
