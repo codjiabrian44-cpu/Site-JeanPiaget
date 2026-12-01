@@ -1,0 +1,10 @@
+node_modules
+.next
+.vercel
+.env
+.env.local
+prisma/dev.db
+prisma/migrations
+CV_CODJIA_Brian.pdf
+Fiche_Notes_CSharp.xlsx
+*.tsbuildinfo
